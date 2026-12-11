@@ -1,6 +1,6 @@
 {
   "name": "pi-crux",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Pi extension that enforces Crux rules: company/team resolution, write-scope guard, context budget, crux_delegate tool and /crux-inbox command.",
   "type": "module",
   "license": "MIT",

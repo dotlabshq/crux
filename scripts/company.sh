@@ -199,7 +199,7 @@ cmd_init() {
   write_new "$root/.crux/SOUL.md" "$(template SOUL.template.md)"
 
   local d
-  for d in decisions docs summaries requests/coordinator; do
+  for d in decisions docs summaries requests/coordinator workspace/coordinator/sessions; do
     make_dir "$root/.crux/$d"
   done
 
@@ -324,6 +324,7 @@ $(yaml_list also "$also_list")
 ---
 $body"
   make_dir "$root/.crux/requests/$id"
+  make_dir "$root/.crux/workspace/$id/sessions"   # session files, gitignored (crux-team § Sessions)
 
   local cid
   cid="$(frontmatter_value "$root/.crux/COMPANY.md" id)"

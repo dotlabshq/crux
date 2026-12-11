@@ -123,13 +123,16 @@ Identity rules:
 
 ## Session Names
 
+`via` on every clave step is the Crux session name (crux-team § Sessions):
+
 ```text
-<team>:<project>@<person>                 software:crux@basri   finance:funding@basri
-<team>:<project> · <topic>@<person>       software:clave · driptab@basri   (side sessions)
+dotlabs/software/crux                              project session
+dotlabs/software                                   team session
+task:dotlabs/software/crux · install fix           task session
 ```
 
-`via` on every clave step is the session name. A side session inherits the
-parent's prefix and adds its topic.
+The clave identity stays `<team>@<handle>` (`session_start { as: team }`);
+the session name only labels where the step came from.
 
 ---
 

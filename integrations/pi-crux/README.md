@@ -11,6 +11,7 @@ mode or permission system, so this package adds the parts Crux needs.
 | Context budget | Estimates the base context (constitution, soul, AGENT.md, MEMORY, TODO) and warns above 8000 tokens; shown in the footer as `crux b9/mail · base 2.1k/8k` | README § Context Loading Order |
 | Write guard | Blocks `write`/`edit` (and obvious `bash` writes) outside the coordinator write scope and, in a company, outside the team's `owns`/`also` paths; framework home is always read-only | README § Task State Model, `crux-team` § Ownership |
 | `crux_delegate` | Opens a `T-<ulid>` record in the role's TODO.md, runs the role in a separate `pi --mode json -p` process, reports the record's final status. Complete only when it reads `done` | `crux-coordinator` § Agent Start/Stop |
+| Renewal | After pi compacts the context (`session_compact`), the next run tells a main session to finish its step, update its session file in `.crux/workspace/<team>/sessions/` and ask its parent (the coordinator: the operator) to renew it | `crux-team` § Sessions → Renewal |
 | `/crux-inbox` | Lists the team's request board (`.crux/requests/<team>/`), answered requests it sent, and the coordinator's pending `inbox.md` items | `crux-team` § The Board |
 
 The rules are one data structure, `WRITE_RULES` in `src/crux/rules.ts`, with

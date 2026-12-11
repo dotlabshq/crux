@@ -151,7 +151,7 @@ repository:
 ```text
 .crux/workspace/MANIFEST.md, TODO.md, inbox.md, MEMORY.md   coordinator team
 .crux/workspace/{team}/MEMORY.md, TODO.md, NOTES.md          each team, owned by it
-.crux/workspace/{team}/sessions/                             session summaries
+.crux/workspace/{team}/sessions/                             session files (see Sessions)
 ```
 
 A code repository owned by a team needs no `.crux/` of its own. If it has
@@ -188,7 +188,7 @@ Owns:     {path} — {git branch, clean|N changed | not a git repository}
 Inbox:    {n} open, {n} accepted, {n} done-awaiting-requester  | empty
 Sent:     {n} of mine done or declined, waiting for me to pick up | none
 Tasks:    the task tool's boot line (its skill defines it) | none
-Sessions: running sub-sessions (team session only; see Sessions) | none
+Sessions: open child sessions (see Sessions) | none
 Tests:    last result recorded in MEMORY.md, or "not run"
 Pending:  unfilled templates ({{…}}, [e.g. …], a `*.template.md` heading or
           a "HOW TO USE THIS TEMPLATE" comment left in COMPANY.md,
@@ -376,52 +376,120 @@ The notification is never the message: the file is.
 
 ```text
 1. Resolution (above) → company, team, boot report.
-2. Inbox first: open requests are read before new work is taken.
-3. Sent: pick up any of your requests that are done or declined.
-4. Resume open TODOs in .crux/workspace/{team}/TODO.md before creating new ones.
+2. Session file: a main session reads its whole session file (see Sessions)
+   before anything else; the detail it points to is read when needed.
+3. Inbox first: open requests are read before new work is taken.
+4. Sent: pick up any of your requests that are done or declined.
+5. Resume open TODOs in .crux/workspace/{team}/TODO.md before creating new ones.
 ```
 
 ## Sessions
 
-Where the host can run several sessions at once, a company works in three
-levels. A session's title is its name below.
+Where the host can run several sessions at once, a company works in the
+sessions below. A session's title is its name, and a task tool's session or
+step label (e.g. `via`) is that same name.
 
 ```text
-level         name                            cwd                       started by
-coordinator   {company} company               company root              the operator
-team session  {company}/{team} team session   the team's first `owns`   the coordinator (or operator)
-sub-session   {company}/{team}/{project}      the repository folder     its team session
+name                                       kind          cwd
+{company} company                          coordinator   company root
+{company}/{team}                           team          the team's first `owns`
+{company}/{team}/{project}                 project       the repository folder
+{company}/{team}/{project}/{subproject}    sub-project   a repository with its own git
+                                                         inside the project's folder
+task:{parent session name} · {topic}       task          the parent's folder
 ```
 
-- **Coordinator session** — the coordinator team. Starts team sessions;
-  never opens sub-sessions itself.
-- **Team session** — the team. Keeps the board inbox
-  (`.crux/requests/{team}/`) and the team's task-tool items, decides what
-  runs where, and starts one sub-session per repository that has work.
-- **Sub-session** — the same team identity (same company, team, roles,
-  task-tool identity), scoped to one repository. `{project}` is that
-  repository's task-tool key, else its directory name. It does the work it
-  was given, reports to its team session, and does not take board requests
-  on its own; anything for another team still goes through the board.
+Coordinator, team, project and sub-project sessions are **main sessions**.
+`{project}` is the repository's task-tool key, else its directory name. A
+project and sub-project session has the team's identity (company, team,
+roles, task-tool identity), scoped to one repository. A task session is
+named after the narrowest session that owns the work:
+
+```text
+task:dotlabs/software/baseworks-ts/billing-service · 1.6.0       one service
+task:dotlabs/software/baseworks-ts · ADR 0013 step 3 iam, org    across services
+```
+
+- **Coordinator** — routes; opens team sessions.
+- **Team** — keeps the board inbox (`.crux/requests/{team}/`) and the team's
+  task-tool items, decides what runs where, opens project sessions.
+- **Project / sub-project** — does the work in its repository and reports to
+  its parent. Takes no board requests on its own; work for another team
+  still goes through the board.
 
 Rules:
 
-1. A team with a single repository needs no sub-session: the team session
-   works there.
-2. Sessions are opened on demand, never to idle. A team with no open
-   request, item or TODO has no session; the coordinator opens one when
-   work lands for it or the operator asks.
-3. One team session per team, one sub-session per repository at a time.
-4. A sub-session ends when its work is done; its result (commits, closed
-   items) is relayed to the team session, which updates the board.
-5. The session title is a Crux name; a task tool's own session or step
-   label stays as its skill defines it.
+1. **The parent opens.** Only the session one level above a name opens it:
+   coordinator → team → project → sub-project. A team with a single
+   repository needs no project session; the team session works there.
+2. **Ask the owner.** A session that needs work in a project writes to that
+   project's main session. If it is not open, it asks the project's parent
+   to open it.
+3. **The parent decides small changes.** A parent may make a small change in
+   a sub-repository itself; opening the sub-project session is its call.
+4. **Task sessions are for parallel work only.** A main session does its own
+   work and opens a `task:` session only to run a second piece of work at
+   the same time. A task session opens no sessions and is never renewed;
+   when done it reports to its parent and is archived without asking.
+5. **On demand.** A main session exists only while its team, project or
+   sub-project has work (an open request, item or TODO); the parent opens
+   it when work lands or the operator asks. At most one main session per
+   name.
+6. **Archiving.** Main sessions are archived only on the operator's
+   approval; task sessions without asking.
 
-The team session's boot report adds:
+The boot report of a session with open children adds:
 
 ```text
-Sessions: {project} — {state}, one per running sub-session | none
+Sessions: {child name} — {state}, one per open child session | none
 ```
+
+### Session File
+
+Every main session keeps one file, in the company root, gitignored with the
+rest of `workspace/`:
+
+```text
+.crux/workspace/coordinator/sessions/_team.md               coordinator
+.crux/workspace/{team}/sessions/_team.md                    team
+.crux/workspace/{team}/sessions/{project}.md                project
+.crux/workspace/{team}/sessions/{project}/{subproject}.md   sub-project
+```
+
+It is an index, at most about 100 lines:
+
+```text
+# {session name}
+Updated: {date} — {what was just finished}
+
+## Open work        item / request / TODO — state — next step
+## Decisions        one line each — pointer (ADR, commit, item, doc)
+## Traps            one line each — pointer
+## Read when        pointer — read when …
+```
+
+Anything without a pointer counts as unknown to the next session. The file
+is updated at the end of every piece of work (Ending a Piece of Work, step
+7), so renewal is lossless at any moment. Task sessions keep no file.
+
+### Renewal
+
+```text
+trigger  When your environment shortens, summarises or compacts your
+         context, or tells you the context is nearly full: finish the
+         current step safely, update your session file, and ask your
+         parent session to renew you. Without such a signal, the parent
+         or the operator decides when to renew.
+flow     1. the session warns its parent, writes its file, asks for renewal
+         2. the parent opens a new session with the same name
+         3. the new session reads the file and reports "what I know, open work"
+         4. the old session is archived after that report, on the operator's
+            approval
+```
+
+Each integration names its signal in its own docs (e.g. pi-crux:
+`session_before_compact`). The coordinator, which has no parent, asks the
+operator.
 
 ## Ending a Piece of Work
 
@@ -434,6 +502,7 @@ Sessions: {project} — {state}, one per running sub-session | none
 5. If this team's public surface changed, each consumer that needs the change
    has a request — the team does not update consumers itself.
 6. Durable facts → .crux/workspace/{team}/MEMORY.md; TODO statuses current.
+7. Main sessions: session file updated (Sessions § Session File).
 ```
 
 Nothing is published or deployed as part of ending work unless the team's

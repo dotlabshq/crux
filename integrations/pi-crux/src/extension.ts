@@ -23,6 +23,7 @@ import { checkToolCall, type GuardContext } from "./crux/guard.ts";
 import { pendingInbox } from "./crux/inbox.ts";
 import { isOnboarded, parseManifestAgents } from "./crux/manifest.ts";
 import { normalizePath } from "./crux/paths.ts";
+import { renewalNotice } from "./crux/renewal.ts";
 import { listAnswered, listRequests } from "./crux/requests.ts";
 import { type CruxContext, qualifiedTeamId, resolveCrux } from "./crux/resolve.ts";
 import { appendTodo, emptyTodo, todoStatus } from "./crux/todo.ts";
@@ -38,6 +39,8 @@ interface State {
 	crux?: CruxContext;
 	role: string;
 	budget?: BudgetReport;
+	/** Set by compaction; the next run carries the renewal notice once. */
+	renewalDue: boolean;
 }
 
 export default function cruxExtension(pi: ExtensionAPI) {
@@ -45,6 +48,7 @@ export default function cruxExtension(pi: ExtensionAPI) {
 		enabled: false,
 		frameworkHome: normalizePath(process.env.CRUX_HOME ?? path.join(os.homedir(), ".crux")),
 		role: "coordinator",
+		renewalDue: false,
 	};
 
 	const guard = (): GuardContext => ({ role: state.role, frameworkHome: state.frameworkHome, crux: state.crux });
@@ -139,7 +143,23 @@ export default function cruxExtension(pi: ExtensionAPI) {
 		else if (COORDINATOR_PROMPT.test(prompt)) state.role = "coordinator";
 		refreshBudget();
 		showStatus(ctx);
-		return { systemPrompt: `${event.systemPrompt}\n\n${contextBlock()}` };
+		let block = contextBlock();
+		if (state.renewalDue && state.crux) {
+			const notice = renewalNotice(state.crux);
+			if (notice) block = `${block}\n\n${notice}`;
+			state.renewalDue = false;
+		}
+		return { systemPrompt: `${event.systemPrompt}\n\n${block}` };
+	});
+
+	// ---- Renewal ------------------------------------------------------------
+	// pi's renewal signal is compaction (crux-team § Sessions → Renewal).
+	// A delegated child is a task, never renewed.
+	pi.on("session_compact", async (_event, ctx) => {
+		if (!state.enabled || process.env.CRUX_DELEGATED_TASK || !state.crux) return;
+		if (!renewalNotice(state.crux)) return;
+		state.renewalDue = true;
+		if (ctx.hasUI) ctx.ui.notify("crux: context compacted — update the session file and ask for renewal", "warning");
 	});
 
 	// ---- Guard --------------------------------------------------------------

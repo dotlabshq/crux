@@ -275,8 +275,8 @@ and `Work as: <team>`). One MCP entry per machine, user scope, named
 `clave`, with the person's personal token; each session starts with
 `session_start { project, as: "<team>" }` and acts as the agent
 `<team>@<handle>` (the coordinator: `as: "coordinator"`, unit Management).
-A member's agent is approved once by an owner or admin. Session names
-`<team>:<project>@<person>` are the `via`. `clave init` writes the
+A member's agent is approved once by an owner or admin. The `via` is the
+Crux session name (`crux-team` § Sessions). `clave init` writes the
 `AGENTS.md` block and prints the one-time user-scope command; `clave add
 unit|project` stays owner/admin work. Agent tokens and `clave-<agent>`
 entries are for unattended agents only. The MCP entry is written before the

@@ -194,7 +194,7 @@ function Invoke-Init([string]$Id) {
   Write-NewFile (Join-Path $companyRoot '.crux/CONSTITUTION.md') (Get-Template 'CONSTITUTION.company.template.md')
   Write-NewFile (Join-Path $companyRoot '.crux/SOUL.md') (Get-Template 'SOUL.template.md')
 
-  foreach ($d in @('decisions', 'docs', 'summaries', 'requests/coordinator')) {
+  foreach ($d in @('decisions', 'docs', 'summaries', 'requests/coordinator', 'workspace/coordinator/sessions')) {
     New-BoardDir (Join-Path $companyRoot ".crux/$d")
   }
 
@@ -305,6 +305,7 @@ function Invoke-TeamAdd([string]$Id) {
   ) -join "`n"
   Write-NewFile $teamFile "---`n$frontmatter`n---`n$body"
   New-BoardDir (Join-Path $companyRoot ".crux/requests/$Id")
+  New-BoardDir (Join-Path $companyRoot ".crux/workspace/$Id/sessions")   # session files, gitignored (crux-team § Sessions)
 
   $cid = Get-FrontmatterValue (Join-Path $companyRoot '.crux/COMPANY.md') 'id'
   Write-Host ''

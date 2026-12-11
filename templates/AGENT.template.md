@@ -124,6 +124,7 @@ Lazy docs (load only when needed):
   .crux/docs/{{DOC_2}}        load-when: {{CONDITION_2}}; generate from {framework-home}/agents/{{ROLE_ID}}/assets or local templates if missing
 
 Session start (load once, then keep):
+  .crux/workspace/{team}/sessions/{name}.md   main sessions in a company: the session file (crux-team § Sessions); read whole, follow its pointers lazily
   .crux/workspace/{{ROLE_ID}}/NOTES.md     support open tasks with context, discoveries, and workarounds
 
 Hard limit: 8000 tokens
